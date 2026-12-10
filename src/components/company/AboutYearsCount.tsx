@@ -1,0 +1,97 @@
+"use client";
+
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useLayoutEffect, useRef } from "react";
+
+gsap.registerPlugin(ScrollTrigger);
+
+type Props = {
+  value?: number;
+  label: string;
+};
+
+export function AboutYearsCount({ value = 12, label }: Props) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const numberRef = useRef<HTMLParagraphElement>(null);
+  const labelRef = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    const numberEl = numberRef.current;
+    const labelEl = labelRef.current;
+    if (!section || !numberEl || !labelEl) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      numberEl.textContent = String(value);
+      return;
+    }
+
+    const state = { n: 0 };
+    const ctx = gsap.context(() => {
+      gsap.set([numberEl, labelEl], { autoAlpha: 0, y: 48 });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 72%",
+          once: true,
+        },
+      });
+
+      tl.to(numberEl, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.9,
+        ease: "power3.out",
+      })
+        .to(
+          state,
+          {
+            n: value,
+            duration: 1.6,
+            ease: "power2.out",
+            onUpdate: () => {
+              numberEl.textContent = String(Math.round(state.n));
+            },
+          },
+          "-=0.4",
+        )
+        .to(
+          labelEl,
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.8,
+            ease: "power2.out",
+          },
+          "-=1.0",
+        );
+    }, section);
+
+    return () => ctx.revert();
+  }, [value]);
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative flex min-h-[70svh] flex-col items-center justify-center px-5 py-24 text-center sm:min-h-[75svh] sm:px-8 sm:py-32"
+    >
+      <p
+        ref={numberRef}
+        className="font-semibold tracking-[-0.06em] text-black tabular-nums leading-none"
+        style={{ fontSize: "clamp(4.5rem, 18vw, 11rem)" }}
+        aria-label={String(value)}
+      >
+        0
+      </p>
+      <p
+        ref={labelRef}
+        className="mt-6 max-w-[16em] text-[clamp(1.15rem,3vw,1.75rem)] font-medium tracking-[-0.025em] text-black/55 sm:mt-8"
+      >
+        {label}
+      </p>
+    </section>
+  );
+}
